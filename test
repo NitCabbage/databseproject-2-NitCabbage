@@ -1,0 +1,216 @@
+import mysql.connector
+
+
+# -----------------------------------
+# CONNECT TO DATABASE
+# -----------------------------------
+
+def get_connection():
+    return mysql.connector.connect(
+        host="localhost",
+        user="ff_user",
+        password="FFuserPass123",
+        database="FantasyFootball"
+    )
+
+
+# -----------------------------------
+# DISPLAY OVERVIEW OF DATA
+# -----------------------------------
+
+def show_overview():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    print("\n--- USERS ---")
+    cursor.execute("SELECT username, email, created_at FROM Users;")
+    for row in cursor.fetchall():
+        print(row)
+
+    print("\n--- TEAMS ---")
+    cursor.execute("""
+        SELECT FantasyTeams.team_name, Users.username, FantasyTeams.created_at
+        FROM FantasyTeams
+        JOIN Users ON FantasyTeams.user_id = Users.user_id;
+    """)
+    for row in cursor.fetchall():
+        print(row)
+
+    print("\n--- NFL PLAYERS ---")
+    cursor.execute("SELECT first_name, last_name, position, team FROM NFLPlayers;")
+    for row in cursor.fetchall():
+        print(row)
+
+    cursor.close()
+    conn.close()
+
+
+# -----------------------------------
+# SEARCH FUNCTION
+# -----------------------------------
+
+def search_data():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    print("\nSearch Categories:")
+    print("1 = Users (username)")
+    print("2 = Fantasy Teams (team_name)")
+    print("3 = NFL Players (last_name)")
+    choice = input("Choose where to search: ")
+
+    search_term = input("Enter search term: ")
+
+    if choice == "1":
+        query = "SELECT username, email FROM Users WHERE username LIKE %s;"
+    elif choice == "2":
+        query = "SELECT team_name FROM FantasyTeams WHERE team_name LIKE %s;"
+    elif choice == "3":
+        query = "SELECT first_name, last_name FROM NFLPlayers WHERE last_name LIKE %s;"
+    else:
+        print("Invalid choice.")
+        return
+
+    cursor.execute(query, (f"%{search_term}%",))
+    rows = cursor.fetchall()
+
+    print("\n--- RESULTS ---")
+    for row in rows:
+        print(row)
+
+    cursor.close()
+    conn.close()
+
+
+# -----------------------------------
+# ADD NEW DATA
+# -----------------------------------
+
+def add_data():
+    print("\nAdd Data Options:")
+    print("1 = Add User")
+    print("2 = Add Fantasy Team")
+    print("3 = Add NFL Player")
+    choice = input("Choose what to add: ")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    if choice == "1":
+        username = input("Enter username: ")
+        email = input("Enter email: ")
+        cursor.execute(
+            "INSERT INTO Users (username, email) VALUES (%s, %s);",
+            (username, email)
+        )
+
+    elif choice == "2":
+        user_id = input("Enter user ID for this team: ")
+        team_name = input("Enter team name: ")
+        cursor.execute(
+            "INSERT INTO FantasyTeams (user_id, team_name) VALUES (%s, %s);",
+            (user_id, team_name)
+        )
+
+    elif choice == "3":
+        first = input("First name: ")
+        last = input("Last name: ")
+        position = input("Position (QB/RB/WR/etc): ")
+        team = input("NFL team code: ")
+        cursor.execute(
+            "INSERT INTO NFLPlayers (first_name, last_name, position, team) VALUES (%s, %s, %s, %s);",
+            (first, last, position, team)
+        )
+
+    else:
+        print("Invalid choice.")
+        return
+
+    conn.commit()
+    print("Record added successfully.")
+
+    cursor.close()
+    conn.close()
+
+
+# -----------------------------------
+# MODIFY EXISTING DATA
+# -----------------------------------
+
+def modify_data():
+    print("\nModify Options:")
+    print("1 = Update a User's email")
+    print("2 = Update a Fantasy Team's name")
+    print("3 = Update an NFL Player's team")
+    choice = input("Choose what to modify: ")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    if choice == "1":
+        user_id = input("Enter user_id to update: ")
+        new_email = input("New email: ")
+        cursor.execute(
+            "UPDATE Users SET email = %s WHERE user_id = %s;",
+            (new_email, user_id)
+        )
+
+    elif choice == "2":
+        team_id = input("Enter team_id to update: ")
+        new_name = input("New team name: ")
+        cursor.execute(
+            "UPDATE FantasyTeams SET team_name = %s WHERE team_id = %s;",
+            (new_name, team_id)
+        )
+
+    elif choice == "3":
+        player_id = input("Enter nfl_player_id to update: ")
+        new_team = input("New NFL team code: ")
+        cursor.execute(
+            "UPDATE NFLPlayers SET team = %s WHERE nfl_player_id = %s;",
+            (new_team, player_id)
+        )
+
+    else:
+        print("Invalid choice.")
+        return
+
+    conn.commit()
+    print("Record updated.")
+
+    cursor.close()
+    conn.close()
+
+
+# -----------------------------------
+# MAIN MENU
+# -----------------------------------
+
+def main():
+    while True:
+        print("\n----- Fantasy Football Database Menu -----")
+        print("1. Show overview")
+        print("2. Search data")
+        print("3. Add data")
+        print("4. Modify data")
+        print("5. Quit")
+
+        choice = input("Choose an option: ")
+
+        if choice == "1":
+            show_overview()
+        elif choice == "2":
+            search_data()
+        elif choice == "3":
+            add_data()
+        elif choice == "4":
+            modify_data()
+        elif choice == "5":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid option. Try again.")
+
+
+if __name__ == "__main__":
+    main()
